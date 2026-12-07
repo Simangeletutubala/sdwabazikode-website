@@ -1,7 +1,6 @@
-
 import { Link } from "react-router-dom";
 import { Phone, Mail, MapPin } from "lucide-react";
-import companyLogo from "../assets/local/company-logo.jpg";
+import companyLogo from "../assets/local/sdwabazikode-emblem.png";
 
 export default function Footer() {
   return (

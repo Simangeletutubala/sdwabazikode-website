@@ -182,3 +182,83 @@
     border-right-color: var(--border);
   }
 }
+
+
+/* Admin Enquiry Details Modal */
+.admin-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 9999;
+}
+
+.admin-modal {
+  background: #ffffff;
+  width: 100%;
+  max-width: 600px;
+  max-height: 85vh;
+  overflow-y: auto;
+  border-radius: 12px;
+  padding: 28px;
+  color: #202020;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
+}
+
+.admin-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid #B82025;
+  padding-bottom: 15px;
+  margin-bottom: 20px;
+}
+
+.admin-modal-header h2 {
+  margin: 0;
+  color: #202020;
+}
+
+.admin-modal-header button {
+  background: none;
+  border: none;
+  font-size: 30px;
+  cursor: pointer;
+  color: #B82025;
+}
+
+.admin-modal-content p {
+  margin: 12px 0;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.admin-modal-message {
+  background: #F2F2F2;
+  border-left: 4px solid #B82025;
+  padding: 18px;
+  margin-top: 22px;
+  border-radius: 6px;
+}
+
+.admin-modal-message p {
+  white-space: pre-wrap;
+}
+
+.admin-modal-close {
+  background: #B82025;
+  color: #ffffff;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-top: 20px;
+  font-weight: 600;
+}
+
+.admin-modal-close:hover {
+  background: #92191D;
+}

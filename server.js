@@ -4,7 +4,7 @@ import nodemailer from 'nodemailer';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { adminDb } from "./firebaseAdmin.js";
+import { adminDb, adminAuth } from "./firebaseAdmin.js";
 
 dotenv.config({ path: ".env.local" });
 
@@ -24,6 +24,65 @@ const smtpConfig = {
 
 app.use(cors());
 app.use(express.json({ limit: '1mb' }));
+// Verify that the user is an authenticated administrator
+
+async function requireAdmin(req, res, next) {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({
+      message: "Authentication required.",
+    });
+  }
+
+  const token = authHeader.split(" ")[1];
+
+  try {
+    const decodedToken = await adminAuth.verifyIdToken(token);
+
+    if (decodedToken.admin !== true) {
+      return res.status(403).json({
+        message: "Administrator access required.",
+      });
+    }
+
+    req.admin = decodedToken;
+    next();
+  } catch (error) {
+    return res.status(401).json({
+      message: "Invalid or expired authentication token.",
+    });
+  }
+}
+
+
+app.get("/api/admin/enquiries", requireAdmin, async (req, res) => {
+  try {
+    const snapshot = await adminDb
+      .collection("enquiries")
+      .orderBy("createdAt", "desc")
+      .get();
+
+    const enquiries = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+      createdAt: doc.data().createdAt?.toDate
+        ? doc.data().createdAt.toDate().toISOString()
+        : null,
+    }));
+
+    return res.status(200).json({
+      success: true,
+      enquiries,
+    });
+  } catch (error) {
+    console.error("Failed to retrieve enquiries:", error);
+
+    return res.status(500).json({
+      message: "Could not retrieve enquiries.",
+    });
+  }
+});
 
 
 app.post('/api/contact', async (req, res) => {
@@ -129,6 +188,34 @@ app.post('/api/contact', async (req, res) => {
   }
 });
 
+// Get all enquiries (administrator only)
+app.get('/api/admin/enquiries', verifyAdmin, async (req, res) => {
+  try {
+    const snapshot = await adminDb
+      .collection('enquiries')
+      .orderBy('createdAt', 'desc')
+      .get();
+
+    const enquiries = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+      createdAt: doc.data().createdAt?.toDate().toISOString() || null,
+    }));
+
+    return res.status(200).json({
+      success: true,
+      enquiries,
+    });
+
+  } catch (error) {
+    console.error('Failed to retrieve enquiries:', error);
+
+    return res.status(500).json({
+      message: 'Unable to retrieve enquiries.',
+    });
+  }
+});
+
 const distPath = path.join(__dirname, 'dist');
 if (process.env.NODE_ENV === 'production') {
   app.use(express.static(distPath));
@@ -137,6 +224,52 @@ if (process.env.NODE_ENV === 'production') {
     res.sendFile(path.join(distPath, 'index.html'));
   });
 }
+
+
+// Update enquiry status (administrator only)
+
+
+
+app.patch("/api/admin/enquiries/:id/status", requireAdmin, async (req, res) => {
+  try {
+    const { status } = req.body;
+
+    const allowedStatuses = ["New", "In Progress", "Resolved"];
+
+    if (!allowedStatuses.includes(status)) {
+      return res.status(400).json({
+        message: "Invalid enquiry status.",
+      });
+    }
+
+    const enquiryRef = adminDb.collection("enquiries").doc(req.params.id);
+
+    const enquiry = await enquiryRef.get();
+
+    if (!enquiry.exists) {
+      return res.status(404).json({
+        message: "Enquiry not found.",
+      });
+    }
+
+    await enquiryRef.update({
+      status,
+      updatedAt: new Date(),
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Enquiry status updated successfully.",
+    });
+  } catch (error) {
+    console.error("Failed to update enquiry status:", error);
+
+    return res.status(500).json({
+      message: "Could not update enquiry status.",
+    });
+  }
+});
+
 
 app.listen(port, () => {
   console.log(`SMTP mail server running on http://localhost:${port}`);

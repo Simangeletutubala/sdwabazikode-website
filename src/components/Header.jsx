@@ -1,8 +1,7 @@
-
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { Menu, X } from "lucide-react";
-import companyLogo from "../assets/local/company-logo.jpg";
+import companyLogo from "../assets/local/sdwabazikode-emblem.png";
 
 const navigationLinks = [
   { name: "Home", path: "/" },
@@ -23,7 +22,7 @@ export default function Header() {
   return (
     <header className="site-header">
       <div className="container header-container">
-        {/* Company Logo and Name */}
+        {/* Company Emblem */}
         <Link
           to="/"
           className="brand"
@@ -31,14 +30,7 @@ export default function Header() {
           onClick={closeMenu}
         >
           <span className="brand-icon">
-            <img src={companyLogo} alt="Sdwabazikode logo" />
-          </span>
-
-          <span className="brand-text">
-            <span className="brand-name">SDWABAZIKODE</span>
-            <span className="brand-tagline">
-              TRANSPORTATION & SECURITY SOLUTIONS
-            </span>
+            <img src={companyLogo} alt="Sdwabazikode emblem" />
           </span>
         </Link>
 
@@ -47,7 +39,9 @@ export default function Header() {
           type="button"
           className="mobile-menu-toggle"
           onClick={() => setMenuOpen((open) => !open)}
-          aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-label={
+            menuOpen ? "Close navigation menu" : "Open navigation menu"
+          }
           aria-expanded={menuOpen}
           aria-controls="main-navigation"
         >
@@ -75,7 +69,6 @@ export default function Header() {
               </NavLink>
             ))}
           </div>
-
         </nav>
       </div>
     </header>
