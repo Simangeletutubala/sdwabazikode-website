@@ -60,7 +60,7 @@ export default function AdminDashboard() {
       const idToken = await auth.currentUser.getIdToken();
 
       const response = await fetch(
-        `${API_BASE_URL}/api/admin/enquiries/${id}/status`,
+        `/.netlify/functions/admin-enquiry-status?id=${encodeURIComponent(id)}`,
         {
           method: "PATCH",
           headers: {
