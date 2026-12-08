@@ -2,8 +2,7 @@ import { useEffect, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "../../firebase";
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:3001";
+const API_BASE_URL = "";
 
 export default function AdminDashboard() {
   const [user, setUser] = useState(null);
@@ -276,4 +275,3 @@ export default function AdminDashboard() {
     </main>
   );
 }
-
