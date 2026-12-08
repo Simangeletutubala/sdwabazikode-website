@@ -1,5 +1,5 @@
-
 import nodemailer from "nodemailer";
+import { adminDb } from "../../firebaseAdmin.js";
 
 const json = (status, data) =>
   new Response(JSON.stringify(data), {
@@ -8,13 +8,17 @@ const json = (status, data) =>
   });
 
 const escapeHtml = (value) =>
-  String(value).replace(/[&<>"']/g, (char) => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;",
-  })[char]);
+  String(value).replace(
+    /[&<>"']/g,
+    (char) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[char],
+  );
 
 export default async (request) => {
   if (request.method !== "POST") {
@@ -44,12 +48,39 @@ export default async (request) => {
     email.length > 254 ||
     service.length > 150 ||
     message.length > 10000 ||
-    (phone != null &&
-      (typeof phone !== "string" || phone.length > 50)) ||
+    (phone != null && (typeof phone !== "string" || phone.length > 50)) ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
   ) {
     return json(400, {
       message: "Please check the required fields and try again.",
+    });
+  }
+
+  const safeName = name.trim();
+  const safeEmail = email.trim();
+  const safePhone = phone?.trim() || "";
+  const safeService = service.trim();
+  const safeMessage = message.trim();
+
+  // Save the enquiry to Firestore first.
+  let enquiryRef;
+
+  try {
+    enquiryRef = await adminDb.collection("enquiries").add({
+      name: safeName,
+      email: safeEmail,
+      phone: safePhone,
+      service: safeService,
+      message: safeMessage,
+      status: "New",
+      createdAt: new Date(),
+      source: "Website",
+    });
+  } catch (error) {
+    console.error("Firestore enquiry save failed:", error.message);
+
+    return json(500, {
+      message: "We could not save your enquiry. Please try again later.",
     });
   }
 
@@ -64,18 +95,28 @@ export default async (request) => {
   } = process.env;
 
   if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS || !SMTP_FROM) {
-    console.error("Required SMTP environment variables are missing.");
+    console.error("SMTP configuration is incomplete.");
 
-    return json(500, {
-      message: "Email service is not configured. Please try again later.",
+    return json(200, {
+      success: true,
+      saved: true,
+      emailSent: false,
+      enquiryId: enquiryRef.id,
+      message: "Your enquiry was received and saved successfully.",
     });
   }
 
   const port = Number(SMTP_PORT);
 
   if (![465, 587].includes(port)) {
-    return json(500, {
-      message: "Email service configuration needs attention.",
+    console.error("Invalid SMTP port.");
+
+    return json(200, {
+      success: true,
+      saved: true,
+      emailSent: false,
+      enquiryId: enquiryRef.id,
+      message: "Your enquiry was received and saved successfully.",
     });
   }
 
@@ -89,20 +130,16 @@ export default async (request) => {
     },
   });
 
-  const safeName = name.trim();
-  const safeEmail = email.trim();
-  const safePhone = phone?.trim() || "Not provided";
-  const safeService = service.trim();
-  const safeMessage = message.trim();
-
   const formattedMessage = [
     `Name: ${safeName}`,
     `Email: ${safeEmail}`,
-    `Phone: ${safePhone}`,
+    `Phone: ${safePhone || "Not provided"}`,
     `Service: ${safeService}`,
     "",
     "Message:",
     safeMessage,
+    "",
+    `Firestore enquiry ID: ${enquiryRef.id}`,
   ].join("\n");
 
   try {
@@ -117,14 +154,20 @@ export default async (request) => {
 
     return json(200, {
       success: true,
-      message: "Enquiry sent successfully.",
+      saved: true,
+      emailSent: true,
+      enquiryId: enquiryRef.id,
+      message: "Your enquiry was sent successfully.",
     });
   } catch (error) {
     console.error("SMTP send failed:", error.message);
 
-    return json(500, {
-      message:
-        "We could not send your enquiry. Please try again later.",
+    return json(200, {
+      success: true,
+      saved: true,
+      emailSent: false,
+      enquiryId: enquiryRef.id,
+      message: "Your enquiry was received and saved successfully.",
     });
   } finally {
     transporter.close();
