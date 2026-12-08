@@ -14,7 +14,9 @@ import {
 import { getFirestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
 
-const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n");
+const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, "\n")
+  .replace(/^"|"$/g, "")
+  .trim();
 
 const credential =
   process.env.FIREBASE_CLIENT_EMAIL && privateKey
